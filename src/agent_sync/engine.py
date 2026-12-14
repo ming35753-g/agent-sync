@@ -101,6 +101,13 @@ class AgentStatus:
         return data
 
 
+def _write_utf8_lf(path: Path, content: str) -> None:
+    """Write UTF-8 text with LF newlines, compatible with Python 3.9+."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(content)
+
+
 def load_rules(source_dir: Path) -> RuleBundle:
     """Read `rules/core.md` and optional `rules/domains/*.md` from `source_dir`."""
     core_path = source_dir / "rules" / "core.md"
@@ -183,8 +190,7 @@ class SyncContext:
             self._backup_if_unmanaged(target)
         self.log(f"Write: {target}")
         if not self.dry_run:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(content, encoding="utf-8", newline="\n")
+            _write_utf8_lf(target, content)
 
     def organize_skills(self) -> List[Path]:
         if self.skill_dirs is not None:
@@ -319,8 +325,7 @@ def init_project(
     else:
         actions.append(f"{prefix}Create: {agents_md}")
         if not dry_run:
-            resolved_project.mkdir(parents=True, exist_ok=True)
-            agents_md.write_text(template_text.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+            _write_utf8_lf(agents_md, template_text.replace("\r\n", "\n"))
 
     claude_md = resolved_project / "CLAUDE.md"
     if claude_md.exists():
@@ -328,8 +333,7 @@ def init_project(
     else:
         actions.append(f"{prefix}Create thin pointer: {claude_md} (@AGENTS.md)")
         if not dry_run:
-            resolved_project.mkdir(parents=True, exist_ok=True)
-            claude_md.write_text("@AGENTS.md\n", encoding="utf-8", newline="\n")
+            _write_utf8_lf(claude_md, "@AGENTS.md\n")
 
     cursor_rules_dir = resolved_project / ".cursor" / "rules"
     for fname, raw in domains:
@@ -349,7 +353,6 @@ def init_project(
                 continue
         actions.append(f"{prefix}Write Cursor rule: {mdc_path}")
         if not dry_run:
-            cursor_rules_dir.mkdir(parents=True, exist_ok=True)
-            mdc_path.write_text(rendered, encoding="utf-8", newline="\n")
+            _write_utf8_lf(mdc_path, rendered)
 
     return actions
